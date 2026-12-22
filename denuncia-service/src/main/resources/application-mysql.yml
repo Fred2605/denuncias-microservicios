@@ -1,0 +1,9 @@
+# Perfil "mysql": lo usa docker-compose. Los datos se conservan entre reinicios.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/denuncias?createDatabaseIfNotExist=true}
+    username: ${DB_USER:denuncias}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update

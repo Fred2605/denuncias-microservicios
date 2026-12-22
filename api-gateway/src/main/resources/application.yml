@@ -1,5 +1,6 @@
 server:
   port: 8080
+
 spring:
   application:
     name: api-gateway
@@ -7,15 +8,33 @@ spring:
     gateway:
       server:
         webflux:
-          discovery:
-            locator:
-              enabled: true
+          # El gateway es la puerta de entrada: agrega las cabeceras X-Forwarded-* (dirección
+          # pública y prefijo /api) para que el servicio arme bien sus enlaces. Sin esta
+          # propiedad, el gateway las borra en lugar de agregarlas.
+          trusted-proxies: ".*"
+          default-filters:
+            # ...y descarta las que mande el cliente, para que no pueda falsearlas.
+            - RemoveRequestHeader=Forwarded
+            - RemoveRequestHeader=X-Forwarded-For
+            - RemoveRequestHeader=X-Forwarded-Host
+            - RemoveRequestHeader=X-Forwarded-Port
+            - RemoveRequestHeader=X-Forwarded-Proto
+            - RemoveRequestHeader=X-Forwarded-Prefix
           routes:
-            - id: denunciaService
-              uri: lb://denunciaService
+            # /api/denuncias/** -> /denuncias/** en alguna instancia de denuncia-service.
+            # "lb://" pide la dirección a Eureka y reparte la carga si hay varias.
+            - id: denuncias
+              uri: lb://denuncia-service
               predicates:
-                - Path=/denuncia/api/v1/**
+                - Path=/api/denuncias/**
+              filters:
+                - StripPrefix=1
+
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    # Pide la lista de servicios cada 5 s (por defecto, 30) para notar antes los cambios.
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true

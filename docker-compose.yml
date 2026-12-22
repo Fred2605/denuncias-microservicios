@@ -1,0 +1,75 @@
+# Todo el sistema con un comando:  docker compose up --build
+#   Gateway (API pública)  http://localhost:8080/api/denuncias
+#   Panel de Eureka         http://localhost:8761
+# Si esos puertos están ocupados: PUERTO_GATEWAY=8090 PUERTO_EUREKA=8762 docker compose up --build
+name: denuncias
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: denuncias
+      MYSQL_USER: denuncias
+      MYSQL_PASSWORD: ${DB_PASSWORD:-denuncias}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-cambia-esta-clave}
+    volumes:
+      - datos-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  eureka-server:
+    build:
+      context: .
+      args:
+        MODULO: eureka-server
+    ports:
+      - "${PUERTO_EUREKA:-8761}:8761"
+    healthcheck: &puerto-abierto
+      # La imagen no trae curl: basta con que el puerto ya acepte conexiones.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8761"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  denuncia-service:
+    build:
+      context: .
+      args:
+        MODULO: denuncia-service
+    # Sin puerto publicado: solo se llega a través del gateway.
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_URL: jdbc:mysql://mysql:3306/denuncias
+      DB_USER: denuncias
+      DB_PASSWORD: ${DB_PASSWORD:-denuncias}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      <<: *puerto-abierto
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082"]
+
+  api-gateway:
+    build:
+      context: .
+      args:
+        MODULO: api-gateway
+    ports:
+      - "${PUERTO_GATEWAY:-8080}:8080"
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      <<: *puerto-abierto
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+
+volumes:
+  datos-mysql:

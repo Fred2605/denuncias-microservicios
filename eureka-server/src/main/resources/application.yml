@@ -1,11 +1,18 @@
 server:
   port: 8761
+
 spring:
   application:
-    name: denunciaService
+    name: eureka-server
 
 eureka:
+  instance:
+    hostname: ${EUREKA_HOSTNAME:localhost}
   client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
-
+    # Es el registro: no se registra en sí mismo ni pide la lista a otro.
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Con tan pocas instancias, la autoprotección confunde más de lo que ayuda:
+    # mantendría en la lista servicios ya apagados.
+    enable-self-preservation: false

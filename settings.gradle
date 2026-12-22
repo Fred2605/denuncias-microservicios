@@ -1,0 +1,3 @@
+rootProject.name = 'denuncias-microservicios'
+
+include 'eureka-server', 'api-gateway', 'denuncia-service'

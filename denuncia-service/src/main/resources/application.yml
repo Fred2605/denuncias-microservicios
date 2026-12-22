@@ -1,0 +1,28 @@
+server:
+  port: 8082
+  # Detrás del gateway, las URL que arma el servicio (por ejemplo, Location) usan
+  # la dirección pública y el prefijo /api que indican las cabeceras X-Forwarded-*.
+  request:
+    header:
+      forwarded:
+        strategy: framework
+        naming: x-forwarded
+        use-prefix: true
+
+spring:
+  application:
+    name: denuncia-service
+  # Sin perfil: base H2 en memoria, para ejecutarlo sin instalar nada.
+  datasource:
+    url: jdbc:h2:mem:denuncias
+  jpa:
+    open-in-view: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    # Se registra con su IP: dentro de Docker el nombre del contenedor no siempre se resuelve.
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
