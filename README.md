@@ -1,5 +1,7 @@
 # Denuncias · microservicios con Spring Cloud
 
+[![Pruebas](https://github.com/Fred2605/denuncias-microservicios/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Fred2605/denuncias-microservicios/actions/workflows/pruebas.yml)
+
 API para registrar denuncias ciudadanas, separada en microservicios: un **gateway** recibe todas las llamadas, un **registro de servicios (Eureka)** sabe dónde está cada servicio y el **servicio de denuncias** guarda los datos en MySQL. Todo se levanta con un solo comando de Docker Compose.
 
 Hecho con Java 21, Spring Boot 4, Spring Cloud 2026 (Gateway y Netflix Eureka), JPA y MySQL.
